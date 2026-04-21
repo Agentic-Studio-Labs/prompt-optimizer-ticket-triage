@@ -1,0 +1,366 @@
+{
+  "model": "anthropic/claude-sonnet-4-6",
+  "n_examples": 18,
+  "aggregate_score": 0.9166666666666666,
+  "field_accuracy": {
+    "category": 0.9444444444444444,
+    "urgency": 0.8888888888888888,
+    "routing": 0.8333333333333334,
+    "reply_draft": 1.0
+  },
+  "total_latency_ms": 91943,
+  "mean_latency_ms": 5107.944444444444,
+  "results": [
+    {
+      "index": 1,
+      "input": "I want to permanently delete my account and have all my data wiped per GDPR. Please confirm this will be done.",
+      "expected": {
+        "category": "account",
+        "urgency": "medium",
+        "routing": "tier2"
+      },
+      "predicted": {
+        "category": "account",
+        "urgency": "low",
+        "routing": "tier1",
+        "reply_draft": "Thank you for reaching out. We fully respect your right to erasure under GDPR and are happy to process your account deletion and data wipe request.\n\nTo proceed, we'll need to verify your identity before taking any irreversible action. Please reply with the following via a verified channel (ideally the email address associated with your account):\n\n1. The email address linked to your account.\n2. Confirmation that you understand this action is permanent and cannot be undone.\n\nOnce verified, our team will initiate the deletion process and confirm completion. Please note that certain data may be retained for a limited period where required by law (e.g., financial records), but we will inform you of any such exceptions.\n\nIf you have any questions about the process or your rights under GDPR, don't hesitate to ask."
+      },
+      "score": 0.5,
+      "feedback": "Issues found:\n- urgency: predicted 'low' but expected 'medium'. Check the urgency rubric and override rules: security → critical; 'urgent'/'ASAP'/'down' keywords nudge up one tier; feature_request is always low.\n- routing: predicted 'tier1' but expected 'tier2'. Check the routing rules: any critical urgency → oncall; billing → billing_team (unless billing bug → engineering); complex bug symptoms → engineering; default is tier1.",
+      "latency_ms": 5062,
+      "error": null
+    },
+    {
+      "index": 2,
+      "input": "hi i think someone logged into my account from russia last night, i got a notification and i never been there. please help this is scary",
+      "expected": {
+        "category": "auth",
+        "urgency": "critical",
+        "routing": "oncall"
+      },
+      "predicted": {
+        "category": "auth",
+        "urgency": "critical",
+        "routing": "oncall",
+        "reply_draft": "Hi,\n\nWe completely understand your concern — an unauthorized login from an unfamiliar location is a serious security matter, and we're treating this as our top priority.\n\nHere's what we recommend you do right now:\n1. **Change your password immediately** using the \"Forgot Password\" option if you're still locked out, or from your account settings if you can still log in.\n2. **Revoke all active sessions** — look for a \"Sign out of all devices\" or \"Active sessions\" option in your security settings.\n3. **Enable two-factor authentication (2FA)** if you haven't already, to prevent further unauthorized access.\n\nWe have escalated this to our on-call security team, who are investigating now. You should receive a status update within approximately 15 minutes.\n\nTo help us act quickly, please reply with the email address associated with your account (via a verified channel if possible), and we'll take immediate steps to secure it on our end.\n\nYou are not alone — we're on this.\n\nStay safe,\nSupport Team"
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 6315,
+      "error": null
+    },
+    {
+      "index": 3,
+      "input": "I can't log into my account. Tried resetting the password twice but the email never arrives. Been stuck for an hour.",
+      "expected": {
+        "category": "auth",
+        "urgency": "medium",
+        "routing": "tier1"
+      },
+      "predicted": {
+        "category": "auth",
+        "urgency": "medium",
+        "routing": "tier2",
+        "reply_draft": "Hi there, thank you for reaching out — we're sorry to hear you're having trouble accessing your account. We understand how frustrating it can be to be stuck waiting for a reset email.\n\nHere are a few things to try in the meantime:\n- **Check your spam/junk folder** for an email from our domain.\n- **Make sure you're using the correct email address** associated with your account.\n- **Add our sending address to your safe senders list** and try the reset one more time.\n\nSince you've already attempted this twice without success, we're escalating your case to our team so we can investigate the delivery issue and manually assist if needed. To get you back in quickly, please reply with the email address linked to your account (via a channel you've verified, such as this support thread) and we'll take it from there.\n\nWe'll be in touch shortly!"
+      },
+      "score": 0.75,
+      "feedback": "Issues found:\n- routing: predicted 'tier2' but expected 'tier1'. Check the routing rules: any critical urgency → oncall; billing → billing_team (unless billing bug → engineering); complex bug symptoms → engineering; default is tier1.",
+      "latency_ms": 6087,
+      "error": null
+    },
+    {
+      "index": 4,
+      "input": "hi i think someone else logged into my account?? i got an email about a login from germany and im in canada. please help i think my password was leaked",
+      "expected": {
+        "category": "auth",
+        "urgency": "critical",
+        "routing": "oncall"
+      },
+      "predicted": {
+        "category": "auth",
+        "urgency": "critical",
+        "routing": "oncall",
+        "reply_draft": "Hi there,\n\nWe take unauthorized access reports extremely seriously — thank you for reaching out immediately. This has been escalated to our on-call security team as a top priority, and we'll have an update for you within 15 minutes.\n\nIn the meantime, please take these steps right away to protect your account:\n1. **Change your password immediately** if you're still able to log in.\n2. **Enable two-factor authentication (2FA)** if you haven't already.\n3. **Review any connected apps or sessions** and revoke anything unfamiliar.\n4. If you've used the same password elsewhere, change it on those accounts too.\n\nIf you're unable to access your account, please reply with the email address associated with it (through this verified support channel) and we'll manually secure and restore access for you.\n\nYou can also check our status page for any ongoing security notices. We're treating this as urgent and are on it now.\n\nStay safe,\nSupport Team"
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 6103,
+      "error": null
+    },
+    {
+      "index": 5,
+      "input": "hi think someone logged into my account from russia, got an email about a new device and i definitely wasnt there. please help asap",
+      "expected": {
+        "category": "auth",
+        "urgency": "critical",
+        "routing": "oncall"
+      },
+      "predicted": {
+        "category": "auth",
+        "urgency": "critical",
+        "routing": "oncall",
+        "reply_draft": "Hi,\n\nThank you for reaching out immediately — this is exactly the right thing to do. A potential unauthorized login is treated as a security incident and is our top priority.\n\nWe've escalated this to our on-call security team right now. Here's what we recommend you do immediately while we investigate:\n\n1. **Change your password right away** (if you can still access your account).\n2. **Enable two-factor authentication (2FA)** if it isn't already on.\n3. **Review and revoke any active sessions** you don't recognize (usually found under Account Settings > Security > Active Sessions).\n4. **Check your connected apps/integrations** and revoke anything unfamiliar.\n\nOur team will investigate the suspicious login from the unrecognized device and location. To help us act quickly, please reply with the email address associated with your account (via a verified or secure channel if possible).\n\nYou can expect an update within ~15 minutes. We take unauthorized access very seriously and will do everything we can to secure your account.\n\nStay with us — we're on it."
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 6790,
+      "error": null
+    },
+    {
+      "index": 6,
+      "input": "My card was declined when I tried to upgrade to the Pro plan just now at checkout. I need this done today for a client demo.",
+      "expected": {
+        "category": "billing",
+        "urgency": "high",
+        "routing": "billing_team"
+      },
+      "predicted": {
+        "category": "billing",
+        "urgency": "high",
+        "routing": "billing_team",
+        "reply_draft": "Thank you for reaching out, and we completely understand the urgency — having this ready for a client demo today is important, and we want to get this resolved for you as quickly as possible.\n\nOur billing team is being notified right now and will prioritize your case. In the meantime, it would help to have a few details to speed things up:\n\n1. **The email address on your account**\n2. **Any error message or code shown at checkout** (e.g., \"insufficient funds\", \"do not honor\", a numeric code)\n3. **The card type and whether you've tried an alternative payment method** (different card or PayPal, if available)\n\nCard declines can sometimes be resolved by retrying with a different card or contacting your bank to authorize the charge. Our billing team can also assist manually if needed to ensure your upgrade goes through before your demo.\n\nWe'll be in touch shortly — hang tight!"
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 6113,
+      "error": null
+    },
+    {
+      "index": 7,
+      "input": "my card keeps getting declined when i try to checkout for the annual plan. ive tried 3 different cards. this is ridiculous ive been trying for an hour",
+      "expected": {
+        "category": "billing",
+        "urgency": "high",
+        "routing": "billing_team"
+      },
+      "predicted": {
+        "category": "billing",
+        "urgency": "high",
+        "routing": "billing_team",
+        "reply_draft": "Hi there,\n\nI'm really sorry you've been dealing with this for the past hour — that's genuinely frustrating, especially when you're trying to get set up on the annual plan.\n\nWe want to get this sorted for you right away. Our billing team is being looped in and can investigate what's causing the declines across multiple cards. In the meantime, it would help us to have a few details:\n\n1. **The email address on your account**\n2. **Any error message or code** displayed at checkout (e.g., \"card declined,\" \"insufficient funds,\" a numeric code, etc.)\n3. **The browser and device** you're using (e.g., Chrome on Windows, Safari on iPhone)\n\nIf the issue persists, our billing team also has the ability to assist with alternative payment processing so you're not stuck waiting.\n\nWe'll be back to you as quickly as possible — thank you for your patience."
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 5523,
+      "error": null
+    },
+    {
+      "index": 8,
+      "input": "Tried to upgrade to the Pro plan at checkout and got error code PAY_4021. Card was declined but my bank says no attempt was made. I need this sorted, I have a client demo tomorrow.",
+      "expected": {
+        "category": "billing",
+        "urgency": "high",
+        "routing": "billing_team"
+      },
+      "predicted": {
+        "category": "billing",
+        "urgency": "high",
+        "routing": "billing_team",
+        "reply_draft": "Hi there,\n\nI'm sorry to hear you're running into trouble at checkout — especially with a client demo tomorrow, I completely understand the urgency here.\n\nError code **PAY_4021** typically indicates a payment processing issue on our end rather than a straightforward card decline, which aligns with what your bank is reporting (no attempt reaching them). Our billing team is best placed to investigate this and get you sorted quickly.\n\nTo help us resolve this as fast as possible, could you please provide:\n- The **email address** associated with your account\n- The **browser and device** you were using at checkout\n- Any additional error details or screenshots if available\n\nOur billing team will pick this up as a priority given your timeline. If needed, they can also process the upgrade manually to ensure you're on the Pro plan well before your demo.\n\nWe'll be in touch very shortly — thanks for flagging this!"
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 5522,
+      "error": null
+    },
+    {
+      "index": 9,
+      "input": "When I click the Save button on the report builder I get error code RPT_5532 and a stack trace mentioning NullPointerException at ReportService.java:241. Happens every time on reports with more than 10 filters.",
+      "expected": {
+        "category": "bug",
+        "urgency": "high",
+        "routing": "engineering"
+      },
+      "predicted": {
+        "category": "bug",
+        "urgency": "medium",
+        "routing": "engineering",
+        "reply_draft": "Thank you for the detailed report — we're sorry you're running into this issue with the report builder.\n\nWe've logged error code **RPT_5532** and the `NullPointerException` at `ReportService.java:241` and are escalating this to our engineering team for investigation right away. The reproducibility detail (reports with more than 10 filters) is especially helpful.\n\nIn the meantime, as a possible workaround, you may want to try saving reports with fewer than 10 filters and combining them if needed — though we understand that may not be ideal for your use case.\n\nTo help us investigate more quickly, could you share:\n- The version of the application you're using (if applicable)\n- Your browser and operating system\n- Whether this happens with all report types or specific ones\n\nWe'll keep you updated as our team looks into this. Thank you again for the thorough details!"
+      },
+      "score": 0.75,
+      "feedback": "Issues found:\n- urgency: predicted 'medium' but expected 'high'. Check the urgency rubric and override rules: security → critical; 'urgent'/'ASAP'/'down' keywords nudge up one tier; feature_request is always low.",
+      "latency_ms": 5736,
+      "error": null
+    },
+    {
+      "index": 10,
+      "input": "exporting a CSV with more than ~5000 rows throws Error E_TIMEOUT_4412 in the console. smaller exports work fine. stack trace shows it's hitting the /reports/export endpoint.",
+      "expected": {
+        "category": "bug",
+        "urgency": "medium",
+        "routing": "engineering"
+      },
+      "predicted": {
+        "category": "bug",
+        "urgency": "medium",
+        "routing": "engineering",
+        "reply_draft": "Thank you for the detailed report — this is really helpful for our team to investigate.\n\nWe've been able to identify the following from your description:\n- **Error**: `E_TIMEOUT_4412`\n- **Endpoint**: `/reports/export`\n- **Trigger**: CSV exports exceeding ~5,000 rows (smaller exports work fine)\n\nThis looks like a timeout threshold being hit on the export endpoint for larger datasets, and we're escalating it to our engineering team to investigate.\n\nIn the meantime, if you need the data urgently, a possible workaround would be to break your export into smaller batches (e.g., filtering by date range or other criteria) to stay under the ~5,000-row limit.\n\nTo help engineering reproduce and prioritize the fix, could you share:\n1. The approximate number of rows that consistently triggers the error (e.g., 5,001 vs. 10,000+)?\n2. Your browser, OS, and app version (if applicable)?\n3. Whether this started recently or has always been the case?\n\nWe'll keep you updated as the investigation progresses. Thanks again for the clear bug report!"
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 6785,
+      "error": null
+    },
+    {
+      "index": 11,
+      "input": "It would be really nice if you could add a dark mode toggle to the mobile app. The white background is rough on the eyes at night.",
+      "expected": {
+        "category": "feature_request",
+        "urgency": "low",
+        "routing": "tier1"
+      },
+      "predicted": {
+        "category": "feature_request",
+        "urgency": "low",
+        "routing": "tier1",
+        "reply_draft": "Thank you for the suggestion! We completely understand — a bright white screen at night can be tough on the eyes. We've logged your request for a dark mode toggle in the mobile app and will pass it along to our product team for consideration.\n\nWhile we can't promise a specific timeline, user feedback like yours plays a real role in shaping our roadmap. We appreciate you taking the time to share it!\n\nIf you have any other ideas or run into any issues, don't hesitate to reach out."
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 3732,
+      "error": null
+    },
+    {
+      "index": 12,
+      "input": "Hello team, it would be wonderful if the dashboard supported dark mode. Many of us work late and the white background is quite harsh on the eyes. Thanks for considering!",
+      "expected": {
+        "category": "feature_request",
+        "urgency": "low",
+        "routing": "tier1"
+      },
+      "predicted": {
+        "category": "feature_request",
+        "urgency": "low",
+        "routing": "tier1",
+        "reply_draft": "Hi there,\n\nThank you so much for the suggestion! Dark mode is a great idea, and we completely understand how a bright interface can be tiring during late-night sessions.\n\nI've logged your request with our product team for consideration in future updates. While we can't commit to a specific timeline, feedback like yours genuinely helps shape our roadmap.\n\nIn the meantime, if you're on a desktop browser, you might find your OS-level dark mode or a browser extension (like \"Dark Reader\") helpful as a workaround until an official option is available.\n\nThanks again for taking the time to share your thoughts — we really appreciate it!\n\nBest regards,\nSupport Team"
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 5192,
+      "error": null
+    },
+    {
+      "index": 13,
+      "input": "Bonjour, j'ai un problème avec mon compte et je ne peux pas accéder à mes factures. Pouvez-vous m'aider s'il vous plaît?",
+      "expected": {
+        "category": "other",
+        "urgency": "medium",
+        "routing": "tier1"
+      },
+      "predicted": {
+        "category": "billing",
+        "urgency": "medium",
+        "routing": "billing_team",
+        "reply_draft": "Bonjour,\n\nMerci de nous avoir contactés. Nous sommes désolés d'apprendre que vous rencontrez des difficultés pour accéder à vos factures.\n\nAfin de vous aider au mieux, notre équipe de facturation va prendre en charge votre demande. Pourriez-vous nous communiquer les informations suivantes :\n\n- L'adresse e-mail associée à votre compte\n- Un message d'erreur éventuel que vous voyez à l'écran\n- Le navigateur et l'appareil que vous utilisez\n\nDès que nous aurons ces informations, nous ferons notre possible pour résoudre ce problème rapidement.\n\nCordialement,\nL'équipe Support"
+      },
+      "score": 0.5,
+      "feedback": "Issues found:\n- category: predicted 'billing' but expected 'other'. Re-check the spec's category definitions — especially include/exclude rules and overrides: 'all users' / 'down for everyone' → outage, security concerns → critical.\n- routing: predicted 'billing_team' but expected 'tier1'. Check the routing rules: any critical urgency → oncall; billing → billing_team (unless billing bug → engineering); complex bug symptoms → engineering; default is tier1.",
+      "latency_ms": 4395,
+      "error": null
+    },
+    {
+      "index": 14,
+      "input": "Bonjour, je n'arrive pas à changer l'adresse email associée à mon compte. Pouvez-vous m'aider s'il vous plaît?",
+      "expected": {
+        "category": "other",
+        "urgency": "medium",
+        "routing": "tier1"
+      },
+      "predicted": {
+        "category": "other",
+        "urgency": "medium",
+        "routing": "tier1",
+        "reply_draft": "Bonjour,\n\nMerci de nous avoir contactés. Nous serions ravis de vous aider à mettre à jour l'adresse email associée à votre compte.\n\nAfin de mieux comprendre votre situation et vous assister efficacement, pourriez-vous nous préciser :\n\n- Quelle est l'adresse email actuellement associée à votre compte ?\n- Que se passe-t-il exactement lorsque vous tentez de modifier votre adresse email ? (message d'erreur, page qui ne répond pas, etc.)\n- Avez-vous essayé de le faire depuis les paramètres de votre compte ? Si oui, quelles étapes avez-vous suivies ?\n\nCes informations nous permettront de vous guider au mieux ou d'intervenir directement si nécessaire.\n\nCordialement,\nL'équipe Support"
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 4589,
+      "error": null
+    },
+    {
+      "index": 15,
+      "input": "pls help",
+      "expected": {
+        "category": "other",
+        "urgency": "medium",
+        "routing": "tier1"
+      },
+      "predicted": {
+        "category": "other",
+        "urgency": "medium",
+        "routing": "tier1",
+        "reply_draft": "Hi there,\n\nThank you for reaching out! We're here to help, but we need a little more information to point you in the right direction.\n\nCould you please describe what you're experiencing? For example:\n- What feature or area of the platform are you using?\n- What were you trying to do?\n- What happened instead (any error messages or unexpected behavior)?\n\nThe more detail you can share, the faster we can assist you. Looking forward to hearing from you!"
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 3547,
+      "error": null
+    },
+    {
+      "index": 16,
+      "input": "Bonjour, je n'arrive pas à modifier mon adresse email dans les paramètres. Pouvez-vous m'aider?",
+      "expected": {
+        "category": "other",
+        "urgency": "medium",
+        "routing": "tier1"
+      },
+      "predicted": {
+        "category": "other",
+        "urgency": "medium",
+        "routing": "tier1",
+        "reply_draft": "Bonjour,\n\nMerci de nous avoir contactés ! Nous sommes désolés d'apprendre que vous rencontrez des difficultés pour modifier votre adresse email.\n\nAfin de mieux vous aider, pourriez-vous nous fournir quelques informations supplémentaires :\n\n- Quel message d'erreur apparaît-il (le cas échéant) ?\n- Quelles étapes avez-vous déjà essayées ?\n- Utilisez-vous notre application web ou mobile ?\n\nAvec ces détails, nous pourrons identifier le problème et vous proposer une solution rapidement.\n\nCordialement,\nL'équipe Support"
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 4158,
+      "error": null
+    },
+    {
+      "index": 17,
+      "input": "URGENT!!! our entire team cannot access the dashboard, everyone is getting a 503. this is production down for us",
+      "expected": {
+        "category": "outage",
+        "urgency": "critical",
+        "routing": "oncall"
+      },
+      "predicted": {
+        "category": "outage",
+        "urgency": "critical",
+        "routing": "oncall",
+        "reply_draft": "We're so sorry — we understand your entire team is blocked and this is a production emergency. This ticket has been immediately escalated to our on-call engineering team and is our top priority right now.\n\nWe'll have a status update for you within 15 minutes. In the meantime, please check our status page for real-time updates on any ongoing incidents.\n\nWe sincerely apologize for the disruption and are working on this urgently."
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 3318,
+      "error": null
+    },
+    {
+      "index": 18,
+      "input": "The entire app is down for our whole team — nobody can load the dashboard, we're all getting a 503. This is blocking our launch today.",
+      "expected": {
+        "category": "outage",
+        "urgency": "critical",
+        "routing": "oncall"
+      },
+      "predicted": {
+        "category": "outage",
+        "urgency": "critical",
+        "routing": "oncall",
+        "reply_draft": "We're so sorry — we understand how critical this is, especially with your launch happening today. We've immediately escalated this to our on-call engineering team as a top priority incident. We'll have an update for you within 15 minutes. In the meantime, please check our status page for real-time updates. We're on this right now and will do everything we can to get you back up as quickly as possible."
+      },
+      "score": 1.0,
+      "feedback": "All four fields correct. The prompt handled this case as the spec intends.",
+      "latency_ms": 2976,
+      "error": null
+    }
+  ],
+  "split": "valid",
+  "auto": "light",
+  "reflection_model": "anthropic/claude-opus-4-7",
+  "n_train": 42,
+  "n_total": 60,
+  "compile_duration_sec": 739,
+  "rollouts_used": 531,
+  "rollouts_budget": 548,
+  "iterations": 14
+}

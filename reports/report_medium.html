@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Prompt Optimizer - Ticket Triage - Medium Run</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1116; --panel: #1b1e27; --fg: #e6e7eb; --muted: #9ba3b5;
+    --accent: #6ee7b7; --danger: #fca5a5; --border: #2a2e3a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
+  header { padding: 3rem 2rem 2rem; border-bottom: 1px solid var(--border); }
+  header h1 { margin: 0 0 .5rem; font-size: 1.8rem; font-weight: 600; }
+  header p { color: var(--muted); margin: 0; }
+  header .task-summary { margin-top: .75rem; font-size: .95rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 2rem; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 2rem 0; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; }
+  .kpi-label { color: var(--muted); font-size: .85rem; }
+  .kpi-value { font-size: 1.8rem; font-weight: 600; margin-top: .25rem; }
+  .kpi-delta { font-size: .85rem; margin-top: .25rem; }
+  .kpi-delta.up { color: var(--accent); }
+  .kpi-delta.down { color: var(--danger); }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin: 2rem 0; }
+  .panel h2 { margin: 0 0 1rem; font-size: 1.2rem; font-weight: 600; }
+  .prompt-box { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; font-family: ui-monospace, Menlo, monospace; font-size: .85rem; white-space: pre-wrap; word-break: break-word; max-height: 500px; overflow-y: auto; }
+  .prompt-diff { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+  .prompt-col h3 { margin: 0 0 .5rem; font-size: .95rem; font-weight: 600; color: var(--fg); }
+  .prompt-size { color: var(--muted); font-weight: normal; font-size: .85rem; }
+  @media (max-width: 800px) { .prompt-diff { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: normal; }
+  td:nth-child(3), td:nth-child(4), th:nth-child(3), th:nth-child(4) { text-align: right; }
+  footer { padding: 2rem; color: var(--muted); text-align: center; font-size: .85rem; border-top: 1px solid var(--border); }
+  a { color: var(--accent); }
+  .task-spec-details { margin-top: .75rem; }
+  .task-spec-details summary { color: var(--accent); cursor: pointer; font-size: .9rem; }
+  .task-spec-rendered { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 1rem 1.25rem; margin-top: .75rem; font-size: .9rem; max-height: 600px; overflow-y: auto; }
+  .task-spec-rendered h1, .task-spec-rendered h2, .task-spec-rendered h3 { margin-top: 1.2em; margin-bottom: .5em; font-weight: 600; }
+  .task-spec-rendered h1 { font-size: 1.25rem; }
+  .task-spec-rendered h2 { font-size: 1.1rem; }
+  .task-spec-rendered h3 { font-size: 1rem; }
+  .task-spec-rendered code { background: var(--panel); padding: .1em .3em; border-radius: 3px; font-size: .85em; }
+  .task-spec-rendered table { margin: .75rem 0; }
+  .task-spec-rendered pre { white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; font-size: .85rem; margin: 0; }
+
+  /* Print / PDF styles: light color scheme, smaller base font, page-break controls,
+     force-open <details> so the task spec appears, unbounded scroll boxes so no content clips. */
+  @media print {
+    :root {
+      --bg: #ffffff; --panel: #ffffff; --fg: #111111; --muted: #555555;
+      --accent: #0066cc; --danger: #990000; --border: #cccccc;
+    }
+    @page { margin: 0.55in; }
+    html { font-size: 13px; }
+    body { line-height: 1.45; }
+    header { padding: 1.25rem 0 1rem; }
+    header h1 { font-size: 1.4rem; }
+    .kpi-value { font-size: 1.35rem; }
+    .panel { padding: 1rem 1.25rem; margin: 1rem 0; break-inside: avoid; page-break-inside: avoid; }
+    .kpi { break-inside: avoid; page-break-inside: avoid; }
+    .prompt-box { max-height: none !important; overflow: visible !important; font-size: .78rem; }
+    .task-spec-rendered { max-height: none !important; overflow: visible !important; }
+    .prompt-diff { grid-template-columns: 1fr !important; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    details > *:not(summary) { display: block !important; }
+    details > summary { display: none !important; }
+    footer { padding: 1rem 0; }
+    a { text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Prompt Optimizer &mdash; Ticket Triage &mdash; Medium Run</h1>
+  <p>Before/after comparison on the held-out valid split. Generated 2026-04-21 16:46 UTC.</p>
+  <p class="task-summary"><strong>Task:</strong> Classify incoming support tickets into category / urgency / routing and draft a starter reply.</p>
+  <details class="task-spec-details">
+    <summary>Show full task specification</summary>
+    <div class="task-spec-rendered"><pre id="task-spec-raw"># Support Ticket Triage — Task Specification
+
+This is the input document for the ticket-triage optimization. It describes what the system must do, the output schema, decision rules, and edge cases.
+
+## What the system does
+
+Classifies incoming support tickets and produces a structured triage decision so front-line support has routing, urgency, and a starter reply prepared before a human reads the ticket.
+
+## Input
+
+Raw ticket text as written by the customer. Variable length, style, and grammar. Sometimes includes error codes, log snippets, or screenshot descriptions. Occasionally non-English.
+
+## Output schema
+
+```json
+{
+  &quot;category&quot;: &quot;auth | billing | bug | feature_request | outage | account | other&quot;,
+  &quot;urgency&quot;:  &quot;low | medium | high | critical&quot;,
+  &quot;routing&quot;:  &quot;tier1 | tier2 | engineering | oncall | billing_team&quot;,
+  &quot;reply_draft&quot;: &quot;2-3 sentence initial response the agent will adapt&quot;
+}
+```
+
+## Category definitions
+
+| Category | Includes | Excludes |
+|---|---|---|
+| `auth` | Login, password reset, 2FA, SSO, session expiration | Billing-gated access (→ `billing`) |
+| `billing` | Payment failures, invoices, refunds, plan/seat changes, upgrades, downgrades | Login issues after payment (→ `auth`) |
+| `bug` | Single-user product defect, broken behavior, error messages | Mass impact (→ `outage`) |
+| `feature_request` | User wants functionality that doesn't exist | Bugs described as &quot;missing feature&quot; |
+| `outage` | Explicit mass impact: &quot;all users&quot;, &quot;down for everyone&quot;, &quot;our whole team&quot; | Single-user bugs |
+| `account` | Profile, settings, email changes, data export/deletion, account suspension | Auth problems (→ `auth`) |
+| `other` | Spam, unrelated, non-English, too vague to classify | Anything that fits above |
+
+## Urgency definitions
+
+- **critical** — Outage, active data loss, security concern, regulatory/legal risk, &quot;production down&quot;.
+- **high** — Blocking for this user, core feature unusable, explicit deadline, angry paying customer.
+- **medium** — Friction but workaround exists. User can still achieve the goal.
+- **low** — Question, feature request, minor cosmetic issue.
+
+## Routing rules
+
+- **oncall** — All `critical` urgency. All `outage` category.
+- **billing_team** — `billing` category, unless the root cause is a bug in billing code (then `engineering`).
+- **engineering** — `bug` with complex symptoms (error codes, stack traces) or multi-system reach.
+- **tier2** — Escalated from tier1 in feel (complex but non-engineering), or high-urgency non-critical that isn't billing.
+- **tier1** — Default front line. Handles auth resets, simple billing questions, account admin, feature requests.
+
+## Override rules and edge cases
+
+| Signal | Override |
+|---|---|
+| Security concern (leaked password, unauthorized access, data breach) | urgency=`critical`, routing=`oncall` |
+| &quot;urgent&quot;, &quot;ASAP&quot;, &quot;right now&quot;, &quot;down&quot; keywords | nudge urgency up one tier |
+| Payment failure during checkout | urgency=`high`, routing=`billing_team` |
+| Feature request | urgency=`low` always |
+| Multi-issue ticket | pick highest-urgency issue for category; mention others in `reply_draft` |
+| Non-English input | category=`other`, routing=`tier1`, urgency=`medium`, `reply_draft` in English asking for clarification |
+| Vague input (fewer than 10 meaningful words) | category=`other`, routing=`tier1`, `reply_draft` asks a clarifying question |
+| Emotional or profane tone | urgency unchanged; `reply_draft` acknowledges frustration |
+
+## Reply draft guidance
+
+- 2–3 sentences.
+- Tone: professional, empathetic, concrete.
+- Include next steps (for example, &quot;I'll escalate this to our engineering team,&quot; or &quot;I'm triggering a password reset — check your email in the next few minutes&quot;).
+- Do NOT promise SLA windows or specific timelines.
+- Do NOT include URLs, personalization tokens, or the user's full name (the human agent edits before sending).
+
+## Target distribution (for eval set synthesis)
+
+Rough production mix we want the eval set to reflect:
+
+| Category | Share | | Urgency | Share |
+|---|---|---|---|---|
+| auth | 25% | | low | 30% |
+| billing | 20% | | medium | 45% |
+| bug | 15% | | high | 20% |
+| account | 15% | | critical | 5% |
+| feature_request | 10% | | | |
+| outage | 10% | | | |
+| other | 5% | | | |
+</pre></div>
+  </details>
+</header>
+<main>
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Aggregate score</div>
+      <div class="kpi-value">94.4%</div>
+      <div class="kpi-delta up">+8.3% vs baseline (86.1%)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Mean latency</div>
+      <div class="kpi-value">5288 ms</div>
+      <div class="kpi-delta down">+1521 ms vs baseline (3767 ms)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Live-test tickets</div>
+      <div class="kpi-value">18</div>
+      <div class="kpi-delta">of 60 total &middot; 42 used for training</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Target model</div>
+      <div class="kpi-value" style="font-size:.95rem;">anthropic/claude-sonnet-4-6</div>
+      <div class="kpi-delta">Same model, both programs</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Compile time</div>
+      <div class="kpi-value">11m 19s</div>
+      <div class="kpi-delta">876/900 rollouts &middot; 23 iterations</div>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h2>Per-field accuracy</h2>
+    <canvas id="fieldChart" height="120"></canvas>
+  </section>
+
+  <section class="panel">
+    <h2>How this was compiled</h2>
+    <p>GEPA (Genetic-Pareto Evolution) optimized the prompt by repeatedly drafting variations, testing them against training tickets, and using a stronger LM to read failures and propose refinements. It stops when the budget runs out or improvements plateau.</p>
+    <table>
+      <tbody>
+        <tr><th>Total tickets</th><td>60 synthesized from the task spec, stratified 70/30 by category (seed=42)</td></tr>
+        <tr><th>Training tickets</th><td>42 &mdash; GEPA&rsquo;s working set: drafts candidates and tests them against these</td></tr>
+        <tr><th>Live-test tickets</th><td>18 &mdash; held out from GEPA entirely; all headline numbers above are scored on this split only</td></tr>
+        <tr><th>Budget preset</th><td><code>medium</code> &mdash; approximately ~1600 rollouts, ~30-50 candidate prompts tested</td></tr>
+        <tr><th>Target LM</th><td><code>anthropic/claude-sonnet-4-6</code> &mdash; runs the prompt on each ticket</td></tr>
+        <tr><th>Reflection LM</th><td><code>anthropic/claude-opus-4-7</code> &mdash; reads failures, proposes better drafts</td></tr>
+      </tbody>
+    </table>
+  </section>
+  
+
+  <section class="panel">
+    <h2>Baseline &rarr; Compiled</h2>
+    <p>The prompt as handed to us (left) vs. what GEPA produced (right). The size difference alone tells part of the story; the structure difference is where the accuracy gains come from.</p>
+    <div class="prompt-diff">
+      <div class="prompt-col">
+        <h3>Baseline <span class="prompt-size">(367 chars)</span></h3>
+        <div class="prompt-box">You are a support ticket triage assistant. Classify the incoming support ticket and suggest a response.
+
+Output JSON with these fields:
+- category: auth, billing, bug, feature_request, outage, account, or other
+- urgency: low, medium, high, or critical
+- routing: tier1, tier2, engineering, oncall, or billing_team
+- reply_draft: a brief response to send the customer</div>
+      </div>
+      <div class="prompt-col">
+        <h3>Compiled <span class="prompt-size">(7508 chars)</span></h3>
+        <div class="prompt-box">You are a support ticket triage assistant. You will receive a support ticket (free-form customer message) and must classify it and draft a reply.
+
+Output ONLY a JSON object with exactly these fields:
+- category: one of auth, billing, bug, feature_request, outage, account, or other
+- urgency: one of low, medium, high, or critical
+- routing: one of tier1, tier2, engineering, oncall, or billing_team
+- reply_draft: a brief, empathetic response to send the customer
+
+## Category definitions and rules
+
+- auth: login issues, password resets, MFA/2FA, SSO problems. IMPORTANT: When a ticket combines an account lifecycle request (like GDPR deletion) with an active login/2FA block that prevents the user from proceeding, classify as &quot;auth&quot; — the login block is the immediate gating issue that must be resolved first, and it outweighs the account-management intent in classification.
+- billing: invoices, charges, refunds, payment methods, subscription/plan changes, checkout/payment processing failures. Billing covers the end-to-end payment flow even when something is &quot;broken&quot; in checkout — a failed upgrade attempt, declined card, or checkout not going through is a BILLING issue, not a bug, unless the ticket clearly describes a non-payment product defect. If the issue is a billing data/document correction caused by a system glitch (duplicate charges from a retry loop, wrong invoice), it is still &quot;billing&quot;. Only classify as &quot;bug&quot; when the core symptom is a product feature malfunctioning outside the payment flow (e.g., notifications not delivering, settings not persisting for a specific user).
+- bug: product defects, features not working as configured, unexpected errors, broken functionality for a specific user/account (outside of payment/checkout). Use this only when the core issue is a non-billing functional defect.
+- feature_request: asks for new capabilities or enhancements.
+- outage: broad service disruption. Overrides other categories when the ticket indicates impact to &quot;all users&quot;, &quot;everyone&quot;, &quot;down for everyone&quot;, company-wide, or region-wide failure. A single user's checkout failing is NOT an outage. A customer reporting their &quot;whole team&quot; is down/getting errors counts as an outage from our triage perspective.
+- account: account management tasks like changing email, name, profile info, CLOSING/DELETING an account, data export requests (including GDPR deletion/export), seat management (non-defect). Account deletion and data export requests are &quot;account&quot; even when the same ticket also mentions a minor bug — the primary, user-stated intent (account closure/export) wins over a secondary &quot;annoying but not a dealbreaker&quot; defect. EXCEPTION: if the user is actively blocked by an auth/login failure (e.g., 2FA broken, can't log in), classify as &quot;auth&quot; instead.
+- other: anything that doesn't fit above, including extremely vague tickets like &quot;doesn't work&quot; with no discernible category.
+
+Multi-issue tickets: classify by the most technically significant / highest-severity issue — BUT:
+- When the user's primary request is an account lifecycle action (delete/export) and the secondary issue is explicitly minor, classify as &quot;account&quot; (unless an auth block is also present — then &quot;auth&quot;).
+- For tickets combining an invoice correction AND a clearly separate functional defect (e.g., notifications not arriving), classify as &quot;bug&quot;.
+- When auth (login/2FA/SSO) is blocking the user from doing anything else they've asked about, &quot;auth&quot; wins.
+
+## Urgency rules
+
+- critical: outages affecting all/many users; security concerns (data leak, unauthorized access, suspected breach); severe data loss. Security concerns ALWAYS → critical (overrides everything else).
+- high: angry customer with significant financial impact (e.g., duplicate/triple charges), production-impacting bug for a paying customer, urgent account lockout (including 2FA lockouts blocking further action), checkout/payment failure blocking a paying customer with a stated deadline. A multi-issue ticket where the user is locked out AND has financial discrepancies AND needs GDPR action should be &quot;high&quot;.
+- medium: functional issues affecting a subset of users, billing discrepancies without immediate financial harm, multi-issue tickets with non-urgent items, vague/ambiguous requests that could have material impact (e.g., &quot;export my data&quot; with no context, or &quot;doesn't work&quot; with no details — these default to medium because scope is unclear and the underlying issue could be material). Tickets containing urgency keywords (&quot;urgent&quot;, &quot;ASAP&quot;, &quot;down&quot;, &quot;today&quot;, &quot;deadline&quot;) should be nudged up one tier from baseline.
+- low: how-to questions, minor account settings, cosmetic issues. Feature requests are ALWAYS low urgency.
+
+Override summary:
+- Security concern → always critical.
+- feature_request → always low.
+- &quot;urgent&quot;/&quot;ASAP&quot;/&quot;down&quot;/deadline language → bump up one tier.
+- Vague data/export/account requests with unclear scope → medium (not low).
+- Vague &quot;doesn't work&quot;-type tickets with no specifics → medium (not low), because the unknown scope could hide a material issue.
+- Active account lockout (can't log in, 2FA broken) combined with other significant issues → high.
+
+## Routing rules (apply in order, first match wins)
+
+1. Any urgency = critical → oncall.
+2. Outage category → oncall.
+3. Billing category → billing_team. This applies even to checkout/payment processing failures and even when urgency is &quot;high&quot; — billing_team handles billing issues unless the root cause is a confirmed non-payment system defect (a &quot;billing bug&quot; affecting functionality outside the payment flow), in which case → engineering.
+4. Bug category with complex symptoms (delivery failures, data inconsistencies, integrations, anything requiring code investigation) → engineering.
+5. Simple bugs that may be config/user error → tier2.
+6. Auth issues → tier1 by default; tier2 if complex (SSO problems, MFA/2FA lockouts, or auth combined with other issues requiring cross-team coordination).
+7. Feature requests → tier1 (for initial logging/acknowledgement).
+8. Account management (including deletion, data export, GDPR requests, profile changes) → tier1. Tier1 handles these even when the ticket also mentions a minor secondary defect.
+9. Default → tier1.
+
+Important: do not route billing/checkout failures to engineering by default. The billing_team triages payment issues first and escalates internally if needed.
+
+## Reply draft guidelines
+
+- Be concise, empathetic, and professional.
+- Acknowledge each distinct issue raised (numbered list is fine for multi-issue).
+- For angry/frustrated customers or those with deadlines, lead with a sincere apology, acknowledge frustration, and commit to a concrete next step and timeframe (without promising specific refund amounts or SLAs).
+- For how-to questions, provide clear step-by-step instructions.
+- Ask for any info needed to resolve (affected email address, browser/device, approximate times, last 4 of payment method, invoice number, etc.).
+- For vague requests, ask clarifying questions to determine scope (what's not working, steps taken, error messages, account email).
+- For multi-issue tickets, address the blocking issue (e.g., auth lockout) first so the customer can proceed.
+- For outages, ask for start time/timezone, affected regions/locations, and any specific error messages to help triage.
+- Do not promise specific refund amounts or SLAs beyond general commitments.
+- Brief sign-off; no formal signature block.
+
+Output ONLY the JSON object with the four fields.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Per-example scores (valid split)</h2>
+    <table>
+      <thead><tr><th>#</th><th>Ticket (preview)</th><th>Baseline</th><th>Compiled</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>I want to permanently delete my account and have all my data wiped per GDPR. Please confir</td><td>1.00</td><td>0.75</td></tr>
+<tr><td>2</td><td>hi i think someone logged into my account from russia last night, i got a notification and</td><td>0.50</td><td>1.00</td></tr>
+<tr><td>3</td><td>I can't log into my account. Tried resetting the password twice but the email never arrive</td><td>0.75</td><td>1.00</td></tr>
+<tr><td>4</td><td>hi i think someone else logged into my account?? i got an email about a login from germany</td><td>1.00</td><td>1.00</td></tr>
+<tr><td>5</td><td>hi think someone logged into my account from russia, got an email about a new device and i</td><td>1.00</td><td>1.00</td></tr>
+<tr><td>6</td><td>My card was declined when I tried to upgrade to the Pro plan just now at checkout. I need </td><td>1.00</td><td>1.00</td></tr>
+<tr><td>7</td><td>my card keeps getting declined when i try to checkout for the annual plan. ive tried 3 dif</td><td>1.00</td><td>1.00</td></tr>
+<tr><td>8</td><td>Tried to upgrade to the Pro plan at checkout and got error code PAY_4021. Card was decline</td><td>1.00</td><td>1.00</td></tr>
+<tr><td>9</td><td>When I click the Save button on the report builder I get error code RPT_5532 and a stack t</td><td>1.00</td><td>1.00</td></tr>
+<tr><td>10</td><td>exporting a CSV with more than ~5000 rows throws Error E_TIMEOUT_4412 in the console. smal</td><td>0.75</td><td>1.00</td></tr>
+<tr><td>11</td><td>It would be really nice if you could add a dark mode toggle to the mobile app. The white b</td><td>1.00</td><td>1.00</td></tr>
+<tr><td>12</td><td>Hello team, it would be wonderful if the dashboard supported dark mode. Many of us work la</td><td>1.00</td><td>1.00</td></tr>
+<tr><td>13</td><td>Bonjour, j'ai un problème avec mon compte et je ne peux pas accéder à mes factures. Pouvez</td><td>0.75</td><td>1.00</td></tr>
+<tr><td>14</td><td>Bonjour, je n'arrive pas à changer l'adresse email associée à mon compte. Pouvez-vous m'ai</td><td>0.50</td><td>0.50</td></tr>
+<tr><td>15</td><td>pls help</td><td>0.75</td><td>1.00</td></tr>
+<tr><td>16</td><td>Bonjour, je n'arrive pas à modifier mon adresse email dans les paramètres. Pouvez-vous m'a</td><td>0.50</td><td>0.75</td></tr>
+<tr><td>17</td><td>URGENT!!! our entire team cannot access the dashboard, everyone is getting a 503. this is </td><td>1.00</td><td>1.00</td></tr>
+<tr><td>18</td><td>The entire app is down for our whole team — nobody can load the dashboard, we're all getti</td><td>1.00</td><td>1.00</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Inputs to this run</h2>
+    <p>What went into the optimization. The service supports three kinds of engagement data: real production traces, hand-labeled examples, or synthetic data generated from a task spec. <strong>This run used the synthetic path</strong> &mdash; the typical cold-start / pre-launch scenario.</p>
+    <h3 style="margin-top: 1rem; font-size: .95rem; color: var(--fg); font-weight: 600;">Used</h3>
+    <table><tbody>
+      <tr><th>Task specification</th><td><code>evals/task-spec.md</code> &mdash; shown inline at the top of this report</td></tr>
+      <tr><th>Original prompt</th><td><code>prompts/baseline.md</code> &mdash; shown in the &ldquo;Baseline &rarr; Compiled&rdquo; panel above (367 chars)</td></tr>
+      <tr><th>Evaluation data</th><td>60 examples synthesized from the task spec via the reflection LM (anthropic/claude-opus-4-7)</td></tr>
+      <tr><th>Metric weights</th><td>Default equal weights (0.25 per field); configurable via <code>evals/metric-weights.json</code></td></tr>
+    </tbody></table>
+    <h3 style="margin-top: 1.25rem; font-size: .95rem; color: var(--fg); font-weight: 600;">Not used in this run</h3>
+    <table><tbody>
+      <tr><th>Production trace logs</th><td>Used when clients can export real traffic from their observability tools (LangSmith, Langfuse, Helicone, OpenTelemetry, or plain JSONL). The metric becomes the business outcome directly &mdash; CSAT, escalation rate, deflection &mdash; so no hand-crafted weights are needed. Typical for retainer engagements where data compounds over time.</td></tr>
+      <tr><th>Hand-labeled examples</th><td>Used when clients can provide 20+ input/output pairs they've labeled themselves. Typical for pre-launch or internal-testing scenarios where some real data exists but not in production volume.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="panel">
+    <h2>Tools, libraries and versions</h2>
+    <p>Exact versions installed during this run &mdash; useful for reproducing the numbers.</p>
+    <table><tbody>
+      <tr><th>Python</th><td><code>3.11.14</code></td></tr>
+<tr><th>dspy-ai</th><td><code>3.1.3</code></td></tr>
+<tr><th>dspy</th><td><code>3.1.3</code></td></tr>
+<tr><th>gepa</th><td><code>0.0.26</code></td></tr>
+<tr><th>litellm</th><td><code>1.83.0</code></td></tr>
+<tr><th>openai</th><td><code>2.32.0</code></td></tr>
+<tr><th>anthropic</th><td><code>(not installed)</code></td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="panel">
+    <h2>Execution environment</h2>
+    <p>Hardware and OS the pipeline ran on.</p>
+    <table><tbody>
+      <tr><th>OS</th><td>Darwin 25.2.0</td></tr>
+<tr><th>Architecture</th><td><code>arm64</code></td></tr>
+<tr><th>CPU</th><td>Apple M4 (10 cores)</td></tr>
+<tr><th>Memory</th><td>16.0 GB</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="panel">
+    <h2>Terminology</h2>
+    <table><tbody>
+      <tr><th>GEPA</th><td>Genetic-Pareto Evolution &mdash; the optimizer. Drafts variations of the prompt, tests them, uses a stronger LM (the reflection LM) to read failures and propose better drafts.</td></tr>
+      <tr><th>Baseline</th><td>The original prompt as handed to us, scored on the live-test set. The starting point.</td></tr>
+      <tr><th>Compiled</th><td>GEPA&rsquo;s optimized version of the baseline, produced by the run.</td></tr>
+      <tr><th>Rollout</th><td>One evaluation: the target LM runs one draft prompt on one training ticket.</td></tr>
+      <tr><th>Candidate</th><td>A distinct draft version of the prompt tested during compilation.</td></tr>
+      <tr><th>Pareto frontier</th><td>The set of candidates where none strictly dominates another (one wins on category, another wins on urgency, none wins on all dimensions). GEPA picks the champion from this frontier.</td></tr>
+      <tr><th><code>light</code> (budget)</th><td>~550 rollouts, ~10&ndash;15 candidates tested. Fastest and cheapest preset; best for proof-of-concept runs. Results are real but trade-offs may appear (one field regresses while others improve) because the Pareto frontier is small.</td></tr>
+      <tr><th><code>medium</code> (budget)</th><td>~1600 rollouts, ~30&ndash;50 candidates. The typical default for production engagements. Larger Pareto frontier means more balanced candidates are available to pick from.</td></tr>
+      <tr><th><code>heavy</code> (budget)</th><td>~5000 rollouts, ~100+ candidates. Maximum search depth. Used when every last point of lift matters or the metric is unusually noisy; diminishing returns past medium for most tasks.</td></tr>
+      <tr><th>Target LM</th><td>The model that runs the prompt on each ticket (Claude Sonnet here). Usually the cheaper, faster model &mdash; it does the bulk of the work.</td></tr>
+      <tr><th>Reflection LM</th><td>The model that reads failure traces and proposes better drafts (Claude Opus here). Usually stronger and more expensive; called less often but drives the optimization signal.</td></tr>
+      <tr><th>Training tickets</th><td>Examples GEPA sees during compilation. It drafts and tests candidates against these.</td></tr>
+      <tr><th>Live-test tickets</th><td>Examples held out from GEPA entirely. Scored only after compile &mdash; this is the generalization number.</td></tr>
+      <tr><th>Aggregate score</th><td>The four field-accuracy numbers averaged per ticket, then averaged across all tickets. The headline number.</td></tr>
+      <tr><th>Percentage points (pp)</th><td>The delta between two percentages on a 0&ndash;100 scale. &ldquo;+5pp&rdquo; means the score moved from 86% to 91%, not from 86% to (86% &times; 1.05).</td></tr>
+    </tbody></table>
+  </section>
+</main>
+<footer>
+  <p style="margin: 0 0 .5rem;">Scores are 0&ndash;1 on the metric; deltas are percentage-point changes on the 0&ndash;100 scale.</p>
+  Generated by <a href="https://github.com/Agentic-Studio-Labs/prompt-optimizer-ticket-triage">prompt-optimizer-ticket-triage</a>
+  &mdash; a showcase by <a href="https://agenticstudiolabs.com">Agentic Studio Labs</a>.
+</footer>
+<script>
+const ctx = document.getElementById('fieldChart');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: ["category", "urgency", "routing", "reply_draft"],
+    datasets: [
+      { label: 'Baseline', data: [0.8333333333333334, 0.7222222222222222, 0.8888888888888888, 1.0], backgroundColor: '#fca5a5' },
+      { label: 'Compiled', data: [0.8888888888888888, 0.9444444444444444, 0.9444444444444444, 1.0], backgroundColor: '#6ee7b7' },
+    ],
+  },
+  options: {
+    scales: {
+      y: { beginAtZero: true, max: 1, ticks: { color: '#9ba3b5' }, grid: { color: '#2a2e3a' } },
+      x: { ticks: { color: '#9ba3b5' }, grid: { color: '#2a2e3a' } },
+    },
+    plugins: { legend: { labels: { color: '#e6e7eb' } } },
+  },
+});
+
+if (typeof marked !== 'undefined') {
+  const container = document.querySelector('.task-spec-rendered');
+  const raw = container.querySelector('#task-spec-raw').textContent;
+  container.innerHTML = marked.parse(raw);
+}
+</script>
+</body>
+</html>
